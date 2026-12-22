@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🌟 StudyNova AI — Full-Stack AI Study Assistant SaaS Platform
 
 > **StudyNova AI** is an enterprise-grade, production-ready AI Study Assistant platform built with **React**, **TypeScript**, **Tailwind CSS**, **Supabase Authentication**, **Supabase Database (PostgreSQL with RLS)**, and a **Secure Server-side AI API**.
@@ -119,3 +120,6 @@ Navigate to: **`http://localhost:3000`**
 2. Go to **SQL Editor** and paste the contents of [`supabase-schema.sql`](file:///C:/Users/ASUS/.gemini/antigravity/scratch/studynova-ai/supabase-schema.sql).
 3. Copy your **Project URL** and **Anon Key** from Project Settings -> API.
 4. Click the **Storage Engine** badge in the top navigation bar of StudyNova AI and paste your keys!
+=======
+"# studynova-ai" 
+>>>>>>> 74f9e2ed8263797f70bf7881d25dd76fd3ce6378
