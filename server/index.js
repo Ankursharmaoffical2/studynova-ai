@@ -607,10 +607,14 @@ Provide:
 });
 
 // -------------------------------------------------------------
-// START SERVER
+// START SERVER (Local) / EXPORT APP (Vercel Serverless)
 // -------------------------------------------------------------
-app.listen(PORT, () => {
-  const config = AIProviderService.resolveConfig({});
-  console.log(`StudyNova AI Real-LLM Server running on http://localhost:${PORT}`);
-  console.log(`Active default provider: ${config.provider} | Model: ${config.model} | .env Key: ${config.apiKey ? 'CONFIGURED' : 'NOT SET (can also set via AI Engine UI)'}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    const config = AIProviderService.resolveConfig({});
+    console.log(`StudyNova AI Real-LLM Server running on http://localhost:${PORT}`);
+    console.log(`Active default provider: ${config.provider} | Model: ${config.model} | .env Key: ${config.apiKey ? 'CONFIGURED' : 'NOT SET (can also set via AI Engine UI)'}`);
+  });
+}
+
+export default app;
