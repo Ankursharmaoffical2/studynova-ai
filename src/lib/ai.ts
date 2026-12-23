@@ -173,20 +173,34 @@ async function parseErrorResponse(res: Response): Promise<AIError> {
 }
 
 async function fetchAIEndpoint<T>(endpoint: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 50000);
+  const onExternalAbort = () => controller.abort();
+  signal?.addEventListener('abort', onExternalAbort);
+
   let res: Response;
   try {
     res = await fetch(endpoint, {
       method: 'POST',
       headers: buildHeaders(),
       body: JSON.stringify(body),
-      signal,
+      signal: controller.signal,
     });
   } catch (err: any) {
-    if (err?.name === 'AbortError') throw err;
+    if (err?.name === 'AbortError') {
+      if (signal?.aborted) throw err;
+      throw new AIError(
+        'The AI model took too long to respond (>50s). Try selecting a faster Flash model in AI Engine or fewer questions (3 Qs).',
+        'TIMEOUT'
+      );
+    }
     throw new AIError(
       `Cannot connect to AI backend server at ${endpoint}. Please ensure the backend is running ("pnpm run server" on port 3001).`,
       'SERVER_UNREACHABLE'
     );
+  } finally {
+    window.clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', onExternalAbort);
   }
 
   if (!res.ok) {

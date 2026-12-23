@@ -347,6 +347,7 @@ export class AIProviderService {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(this.buildGeminiBody(systemPrompt, messages, options)),
+      signal: AbortSignal.timeout(45000),
     });
 
     if (!response.ok) {
@@ -356,11 +357,18 @@ export class AIProviderService {
     const data = await response.json();
     const candidate = data.candidates?.[0];
     const parts = candidate?.content?.parts || [];
-    const text = parts.map((p) => p.text || '').join('');
+    // Skip Gemini thinking parts (p.thought === true) so reasoning never corrupts JSON output
+    const text = parts
+      .filter((p) => !p.thought && typeof p.text === 'string')
+      .map((p) => p.text)
+      .join('');
 
     if (!text) {
       if (candidate?.finishReason === 'SAFETY') {
         throw new Error('Gemini blocked this response under safety filters. Please rephrase your question.');
+      }
+      if (candidate?.finishReason === 'MAX_TOKENS') {
+        throw new Error('Gemini ran out of output tokens before finishing. Try fewer questions or a faster Flash model.');
       }
       throw new Error('Gemini API returned an empty response.');
     }
@@ -385,7 +393,10 @@ export class AIProviderService {
       try {
         const parsed = JSON.parse(dataStr);
         const parts = parsed.candidates?.[0]?.content?.parts || [];
-        const delta = parts.map((p) => p.text || '').join('');
+        const delta = parts
+          .filter((p) => !p.thought && typeof p.text === 'string')
+          .map((p) => p.text)
+          .join('');
         if (delta) {
           fullText += delta;
           onChunk(delta);

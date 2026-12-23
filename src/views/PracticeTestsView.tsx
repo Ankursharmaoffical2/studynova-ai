@@ -36,6 +36,7 @@ export const PracticeTestsView: React.FC = () => {
   const [difficulty, setDifficulty] = useState('University Final');
   const [questionCount, setQuestionCount] = useState(5);
   const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
 
   // Active Exam state
   const [activeQuiz, setActiveQuiz] = useState<Quiz | null>(null);
@@ -88,6 +89,7 @@ export const PracticeTestsView: React.FC = () => {
       return;
     }
     setGenerating(true);
+    setGenError(null);
     soundEngine.playClick();
     showToast(`Generating ${questionCount} questions for "${topic}"...`, 'info');
 
@@ -97,6 +99,10 @@ export const PracticeTestsView: React.FC = () => {
         count: questionCount,
         difficulty,
       });
+
+      if (!Array.isArray(questionsData) || questionsData.length === 0) {
+        throw new Error('The AI returned no quiz questions. Please retry or try a different Gemini model.');
+      }
 
       const newQuiz = await db.saveQuiz({
         user_id: user.id,
@@ -112,7 +118,9 @@ export const PracticeTestsView: React.FC = () => {
       soundEngine.playSuccessChime();
       showToast('Practice test generated! Good luck.', 'success');
     } catch (err: any) {
-      showToast(`Quiz generation failed: ${err.message}`, 'error');
+      const msg = err?.message || 'Quiz generation failed. Check AI Engine settings.';
+      setGenError(msg);
+      showToast(`Quiz generation failed: ${msg}`, 'error');
     } finally {
       setGenerating(false);
     }
@@ -239,6 +247,21 @@ export const PracticeTestsView: React.FC = () => {
                 </select>
               </div>
             </div>
+
+            {genError && (
+              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs flex items-start justify-between gap-3">
+                <div className="leading-relaxed">
+                  <strong className="font-semibold">Quiz generation error:</strong> {genError}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGenerateQuiz}
+                  className="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 font-semibold shrink-0 transition"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
               <div className="flex items-center gap-2 text-xs">

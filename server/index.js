@@ -315,14 +315,23 @@ Return strictly a valid JSON array (no markdown fences, no commentary) using thi
       throw err;
     }
 
-    const questions = list.map((q, idx) => ({
-      id: q.id || `q-${Date.now()}-${idx + 1}`,
-      question: String(q.question || '').trim(),
-      options: Array.isArray(q.options) ? q.options.map(String) : [],
-      correct_index: typeof q.correct_index === 'number' ? q.correct_index : 0,
-      explanation: String(q.explanation || '').trim(),
-      topic: String(q.topic || topic).trim(),
-    }));
+    const questions = list
+      .map((q, idx) => ({
+        id: q.id || `q-${Date.now()}-${idx + 1}`,
+        question: String(q.question || '').trim(),
+        options: Array.isArray(q.options) ? q.options.map(String).filter(Boolean) : [],
+        correct_index: Number.isFinite(Number(q.correct_index)) ? Number(q.correct_index) : 0,
+        explanation: String(q.explanation || '').trim(),
+        topic: String(q.topic || topic).trim(),
+      }))
+      .filter((q) => q.question && q.options.length >= 2);
+
+    if (questions.length === 0) {
+      const err = new Error('AI returned incomplete quiz questions. Please try again.');
+      err.code = 'AI_INVALID_JSON';
+      err.statusCode = 502;
+      throw err;
+    }
 
     return res.json({ questions, provider: config.provider, model: config.model });
   } catch (err) {
